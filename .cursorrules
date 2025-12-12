@@ -1,0 +1,145 @@
+# AD Simulation Core - Cursor Rules
+
+## Project Context
+This repository (`ad-sim-core`) contains the simulation backbone for an autonomous driving research stack. The goal is to support end-to-end learning (waypoints output) with auxiliary perception and control tasks. The simulator generates structured driving data that feeds directly into model training.
+
+## Core Principles
+- **Deterministic behavior**: Prioritize reproducible simulations for consistent training data
+- **Performance optimization**: Real-time simulation capabilities are critical
+- **Safety and correctness**: Simulation logic must be reliable and well-tested
+- **Modular architecture**: Clear separation of concerns across components (CarlaConnector, VehicleManager, SensorManager, DataRecorder)
+
+## Code Standards
+
+### Python Version
+- Target Python 3.9+ (use modern type hints and features)
+- Use `from __future__ import annotations` for forward references when needed
+
+### Type Hints
+- **Always** include type hints for function parameters and return types
+- Use `typing` module for complex types (Optional, List, Dict, Tuple, etc.)
+- Use `carla.*` types for CARLA-specific objects
+- Prefer `Optional[T]` over `T | None` for Python 3.9 compatibility
+
+### Documentation
+- **Always** include docstrings for classes and public methods
+- Use Google-style docstrings:
+  ```python
+  def method(self, param: Type) -> ReturnType:
+      """Brief description.
+      
+      Args:
+          param: Description of parameter.
+      
+      Returns:
+          Description of return value.
+      
+      Raises:
+          ExceptionType: When this exception is raised.
+      """
+  ```
+- Include module-level docstrings explaining the module's purpose
+
+### Code Style
+- Follow PEP 8 conventions
+- Use descriptive variable names (avoid abbreviations unless standard)
+- Maximum line length: 100 characters (prefer readability)
+- Use meaningful function and class names that reflect their purpose
+
+### Error Handling
+- Use specific exception types (not bare `except:`)
+- Provide clear error messages that help debug connection/configuration issues
+- Handle CARLA connection failures gracefully with informative errors
+- Log errors appropriately (consider using logging module for production code)
+
+### CARLA-Specific Guidelines
+- Handle CARLA version compatibility (test with latest stable version)
+- Always enable synchronous mode for deterministic simulation
+- Clean up CARLA resources properly (actors, sensors, world settings)
+- Use appropriate CARLA API patterns (avoid deprecated methods)
+- Handle connection timeouts and server availability checks
+
+## Architecture Guidelines
+
+### Module Organization
+```
+sim-core/
+├── carla_client/     # CARLA connection and world management
+├── vehicles/         # Vehicle spawning and physics management
+├── sensors/          # Sensor mounting and callback management
+├── recorder/         # Data logging and storage
+├── config/           # Configuration files (JSON, YAML)
+└── examples/         # Entry scripts and usage examples
+```
+
+### Design Patterns
+- **Separation of concerns**: Each module has a single, well-defined responsibility
+- **Dependency injection**: Pass dependencies (e.g., CarlaConnector) rather than creating them internally
+- **Configuration-driven**: Use config files (JSON) for sensor definitions, positions, frequencies
+- **Resource management**: Implement proper cleanup methods (context managers where appropriate)
+
+### Data Flow
+- Entry script (examples/) orchestrates components
+- CarlaConnector manages CARLA connection and world state
+- VehicleManager spawns and manages ego vehicle
+- SensorManager attaches sensors and handles callbacks
+- DataRecorder saves sensor outputs and vehicle state per frame
+
+## Testing Requirements
+- Write unit tests for core functionality
+- Test error handling paths (connection failures, invalid configs)
+- Test CARLA version compatibility where possible
+- Use descriptive test names that explain what is being tested
+
+## Performance Considerations
+- Synchronous mode with fixed delta time (0.05s default) for deterministic behavior
+- Efficient data serialization for sensor outputs
+- Consider memory usage for long simulation runs
+- Optimize sensor callback performance
+
+## File Naming
+- Use PascalCase for class files: `CarlaConnector.py`, `VehicleManager.py`
+- Use snake_case for utility functions and variables
+- Keep file names descriptive and aligned with class names
+
+## Imports
+- Group imports: standard library, third-party (carla), local modules
+- Use absolute imports for local modules: `from carla_client import CarlaConnector`
+- Avoid wildcard imports (`from module import *`)
+
+## Comments
+- Write self-documenting code (prefer clear code over comments)
+- Add comments for non-obvious logic or CARLA-specific workarounds
+- Document "why" not "what" in comments
+
+## Docker and Development Environment
+
+### Dev Container Setup
+- **Primary Development Environment**: All development and testing should happen inside Docker containers
+- Use the provided `.devcontainer/` configuration for consistent environments
+- The Dev Container uses Python 3.10 with CARLA Python API installed via pip
+- Code editing happens on the host, but execution and testing run in the container
+
+### Docker Best Practices
+- **Always test in Docker**: Run all builds, tests, and execution inside the container to prevent environment drift
+- **Host testing is secondary**: While possible, host testing requires matching Python 3.10 + carla pip install
+- **CARLA Server**: Runs on host (accessible via port forwarding 2000, 2001) or can be containerized later
+- **Port Forwarding**: CARLA server ports are automatically forwarded from container to host
+
+### Container Usage
+- Open project in Dev Container using Cursor/VS Code "Reopen in Container" command
+- All Python commands should run inside the container terminal
+- Use `pip install -r requirements.txt` to install dependencies (runs automatically on container creation)
+- The workspace folder is mounted, so file changes are immediately reflected
+
+### Future Considerations
+- **GPU Support**: Can extend Dockerfile with nvidia/cuda base images if GPU acceleration is needed for CARLA rendering
+- **Multi-Container**: Future docker-compose setup for running CARLA server in separate container
+- **CI/CD**: Same Dockerfile can be used for CI/CD pipelines to ensure consistency
+
+### Docker Files
+- `.devcontainer/Dockerfile`: Defines the development container image
+- `.devcontainer/devcontainer.json`: Configures Dev Container settings, extensions, and port forwarding
+- `requirements.txt`: Python dependencies (pinned versions for reproducibility)
+- `.dockerignore`: Excludes unnecessary files from Docker builds
+
